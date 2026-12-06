@@ -16,7 +16,7 @@ versions = ["6.10.3", "6.11.0", "6.12.0"]
 modules = ["Core", "Gui", "Widgets"]
 # Later patches of a series, verified against that series' wheel (abi-check and tests) instead
 # of a rebuild. `bbt check-updates --write` adds them.
-tested-with = []
+tested-with = ["6.11.1", "6.11.2", "6.11.3", "6.12.1"]
 
 [platforms]
 linux = ["x86_64"]
