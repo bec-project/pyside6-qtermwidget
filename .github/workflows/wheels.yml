@@ -18,13 +18,10 @@ jobs:
   wheels:
     uses: bec-project/bec_binding_tools/.github/workflows/wheels.yml@v0.2.0
 
-  publish:  # here, so that PyPI trusted publishing names this repository's workflow
+  publish:  # with the repository's CI_PYPI_TOKEN secret, as in the other BEC repositories
     needs: wheels
     if: github.event_name == 'push' && needs.wheels.outputs.built == 'true'
     runs-on: ubuntu-24.04
-    environment: pypi
-    permissions:
-      id-token: write
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -33,4 +30,6 @@ jobs:
       - name: Publish (versions already on PyPI are skipped)
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
+          password: ${{ secrets.CI_PYPI_TOKEN }}
+          attestations: false
           skip-existing: true
