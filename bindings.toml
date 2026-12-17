@@ -1,0 +1,31 @@
+# Qt versions and packaging choices of this binding, read by bec-binding-tools: the bbt command, the
+# wheel metadata provider and the CI workflows.
+
+[package]
+name = "pyside6-qtermwidget"
+import = "pyside6_qtermwidget"
+version = "0.7"                  # wheels are <version>.<PySide6 version>, e.g. 0.7.6.12.1
+pin = "minor"                    # public Qt API only: one build serves every patch of its series
+pyside = ["PySide6-Essentials"]  # QtWidgets is in Essentials; bbt audit checks the linked libraries
+
+[qt]
+# One entry per minor series: the PySide6 version its wheel is built against. The wheel requires
+# that patch or a later one of the series, so the oldest patch you support goes here (6.11.0 keeps
+# bec_widgets' 6.11.1 working). `bbt check-updates --write` adds new series.
+versions = ["6.10.3", "6.11.0", "6.12.0"]
+modules = ["Core", "Gui", "Widgets"]
+# Later patches of a series, verified against that series' wheel (abi-check and tests) instead
+# of a rebuild. `bbt check-updates --write` adds them.
+tested-with = []
+
+[platforms]
+linux = ["x86_64"]
+macos = ["arm64"]
+
+[test]
+command = "python -m pytest -q -p no:cacheprovider tests"
+requires = ["pytest"]
+pythons = ["3.11", "3.14"]
+
+[publish]
+target = "pypi"

@@ -1,0 +1,29 @@
+[build-system]
+requires = ["scikit-build-core>=1.2", "bec-binding-tools~=0.2.0"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "pyside6-qtermwidget"
+# version and dependencies follow the PySide6 of the build and bindings.toml
+dynamic = ["version", "dependencies"]
+description = "Python bindings for QTermWidget using Shiboken6"
+readme = "readme.md"
+requires-python = ">=3.11"
+license = { text = "GPL-3.0" }
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+]
+
+[[tool.dynamic-metadata]]
+provider = "bec-binding-tools"
+
+[tool.scikit-build]
+minimum-version = "build-system.requires"
+cmake.version = ">=3.22"
+cmake.build-type = "Release"
+build-dir = "build/{wheel_tag}"
+wheel.py-api = "cp311"
+# everything in the wheel comes from the CMake install (module, library, data, stub, __init__)
+wheel.packages = []
+sdist.exclude = [".github", "**/.git"]
