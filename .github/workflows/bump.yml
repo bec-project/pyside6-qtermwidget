@@ -13,4 +13,4 @@ permissions:
 
 jobs:
   bump:
-    uses: bec-project/bec_binding_tools/.github/workflows/bump.yml@v0.2.0
+    uses: bec-project/bec_binding_tools/.github/workflows/bump.yml@v0.2.3

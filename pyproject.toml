@@ -1,5 +1,5 @@
 [build-system]
-requires = ["scikit-build-core>=1.2", "bec-binding-tools~=0.2.0"]
+requires = ["scikit-build-core>=1.2", "bec-binding-tools~=0.2.3"]
 build-backend = "scikit_build_core.build"
 
 [project]

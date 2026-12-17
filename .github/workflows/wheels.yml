@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   wheels:
-    uses: bec-project/bec_binding_tools/.github/workflows/wheels.yml@v0.2.0
+    uses: bec-project/bec_binding_tools/.github/workflows/wheels.yml@v0.2.3
 
   publish:  # with the repository's CI_PYPI_TOKEN secret, as in the other BEC repositories
     needs: wheels
