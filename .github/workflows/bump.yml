@@ -1,0 +1,16 @@
+# Daily: a pull request for PySide6 releases bindings.toml does not cover yet.
+name: PySide6 bump
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  bump:
+    uses: bec-project/bec_binding_tools/.github/workflows/bump.yml@v0.2.0

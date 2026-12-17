@@ -1,0 +1,36 @@
+# Build, audit and test the wheels with bec-binding-tools; publish them to PyPI from main.
+name: Wheels
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:  # the bump workflow starts it on its branch
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
+
+permissions:
+  contents: read
+
+jobs:
+  wheels:
+    uses: bec-project/bec_binding_tools/.github/workflows/wheels.yml@v0.2.0
+
+  publish:  # here, so that PyPI trusted publishing names this repository's workflow
+    needs: wheels
+    if: github.event_name == 'push' && needs.wheels.outputs.built == 'true'
+    runs-on: ubuntu-24.04
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish (versions already on PyPI are skipped)
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true

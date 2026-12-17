@@ -1,42 +1,61 @@
-cmake_minimum_required(VERSION 3.16)
-project(qtermwidget_python_bindings)
+cmake_minimum_required(VERSION 3.22)
+project(pyside6_qtermwidget LANGUAGES C CXX)
 
-set(CMAKE_CXX_STANDARD 11)
-set(CMAKE_POSITION_INDEPENDENT_CODE ON)
-
-include(ExternalProject)
-
-find_package(Python3 COMPONENTS Interpreter Development.Module REQUIRED)
-
-# Qt6 installation directory (pass via -DQT6_INSTALL_DIR=... or set QT6_INSTALL_DIR environment variable)
-set(QT6_INSTALL_DIR "" CACHE PATH "Qt6 installation directory")
-if(NOT QT6_INSTALL_DIR)
-    # Check if QT6_INSTALL_DIR is set as an environment variable
-    if(DEFINED ENV{QT6_INSTALL_DIR})
-        set(QT6_INSTALL_DIR $ENV{QT6_INSTALL_DIR})
-        message(STATUS "Using QT6_INSTALL_DIR from environment: ${QT6_INSTALL_DIR}")
-    else()
-        message(FATAL_ERROR "QT6_INSTALL_DIR must be set either as a CMake variable (-DQT6_INSTALL_DIR=...) or as an environment variable")
-    endif()
-endif()
-
-# Add Qt6 to CMAKE_PREFIX_PATH so find_package can locate it
-list(APPEND CMAKE_PREFIX_PATH "${QT6_INSTALL_DIR}")
+# Shiboken, PySide6 and the Qt kit check come from bec-binding-tools, a build requirement.
+include(PySideBinding)
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets)
 
-# Clang can't find its own includes for some reason
-execute_process(
-    COMMAND bash -c "clang -print-resource-dir"
-    OUTPUT_VARIABLE SYSTEM_CLANG_RESOURCE_DIR
-    OUTPUT_STRIP_TRAILING_WHITESPACE
-)
+# lxqt-build-tools and qtermwidget build and install inside the build tree, never into the
+# system, with the compilers, Qt kit and wheel RPATH of this build.
+include(ExternalProject)
+set(QTW_SRC "${CMAKE_CURRENT_SOURCE_DIR}/external/qtermwidget")
+set(DEPS_PREFIX "${CMAKE_CURRENT_BINARY_DIR}/deps")
+pyside_binding_subbuild_cache(SUBBUILD_CACHE
+    INSTALL_DIR pyside6_qtermwidget
+    PREFIX_PATH "${DEPS_PREFIX}")
 
-set(CMAKE_SKIP_BUILD_RPATH TRUE)
-set(CMAKE_INSTALL_RPATH_USE_LINK_PATH FALSE)
-set(INSTALL_REMOVE_ENVIRONMENT_RPATH TRUE)
+ExternalProject_Add(lxqt_build_tools
+    SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/external/lxqt-build-tools"
+    BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}/lxqt-build-tools"
+    CMAKE_ARGS -C "${SUBBUILD_CACHE}" "-DCMAKE_INSTALL_PREFIX=${DEPS_PREFIX}")
 
-# Include component configurations
-include(cmake/LXQTBuildTools.cmake)
-include(cmake/QTermWidget.cmake)
-include(cmake/ShibokenBindings.cmake)
+if(APPLE)
+    set(QTW_SONAME "libqtermwidget6.2.dylib")
+else()
+    set(QTW_SONAME "libqtermwidget6.so.2")
+endif()
+ExternalProject_Add(qtermwidget_build
+    DEPENDS lxqt_build_tools
+    SOURCE_DIR "${QTW_SRC}"
+    BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}/qtermwidget"
+    CMAKE_ARGS -C "${SUBBUILD_CACHE}" "-DCMAKE_INSTALL_PREFIX=${DEPS_PREFIX}"
+    BUILD_BYPRODUCTS "${DEPS_PREFIX}/lib/${QTW_SONAME}")
+if(APPLE)
+    # qtermwidget sets an absolute install name; the module must find it through @rpath.
+    ExternalProject_Add_Step(qtermwidget_build fix_install_name
+        DEPENDEES install
+        COMMAND install_name_tool -id "@rpath/${QTW_SONAME}" "${DEPS_PREFIX}/lib/${QTW_SONAME}")
+endif()
 
+# Its headers exist only after its build step, hence the explicit WRAPPERS below.
+file(MAKE_DIRECTORY "${DEPS_PREFIX}/include/qtermwidget6")
+add_library(qtermwidget6 SHARED IMPORTED)
+set_target_properties(qtermwidget6 PROPERTIES
+    IMPORTED_LOCATION "${DEPS_PREFIX}/lib/${QTW_SONAME}"
+    IMPORTED_SONAME "${QTW_SONAME}"
+    INTERFACE_INCLUDE_DIRECTORIES "${DEPS_PREFIX}/include;${DEPS_PREFIX}/include/qtermwidget6")
+add_dependencies(qtermwidget6 qtermwidget_build)
+
+pyside_add_binding(pyside6_qtermwidget
+    PACKAGE     pyside6_qtermwidget
+    INSTALL_DIR pyside6_qtermwidget
+    HEADER      src/qtermwidget_bindings.h
+    TYPESYSTEM  src/typesystem_qtermwidget.xml
+    WRAPPERS    qtermwidget
+    QT_MODULES  Core Gui Widgets
+    LINK        qtermwidget6
+    BUNDLE      qtermwidget6
+    DATA        "${QTW_SRC}/lib/color-schemes" "${QTW_SRC}/lib/kb-layouts"
+    STUBS)
+
+install(FILES src/__init__.py DESTINATION pyside6_qtermwidget)

@@ -1,9 +1,10 @@
 build/
 dist/
+wheelhouse/
+.bbt-cache/
+__pycache__/
 CMakeCache.txt
 CMakeFiles/
 Qt/
 aqtinstall.log
-pyproject.toml
-wheelhouse/
 log.txt
